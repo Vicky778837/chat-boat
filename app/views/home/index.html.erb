@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AI Bot</title>
+  <meta name="csrf-token" content="<%= form_authenticity_token %>">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .chat-container {
+      width: 400px;
+      height: 600px;
+      background: white;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+
+    .chat-header {
+      padding: 15px;
+      background: #4f46e5;
+      color: white;
+      border-radius: 12px 12px 0 0;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+    }
+
+    .message {
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      max-width: 75%;
+    }
+
+    .user {
+      background: #4f46e5;
+      color: white;
+      margin-left: auto;
+    }
+
+    .assistant {
+      background: #e5e7eb;
+      color: black;
+    }
+
+    .chat-input {
+      display: flex;
+      padding: 10px;
+      border-top: 1px solid #ddd;
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .chat-input button {
+      margin-left: 10px;
+      padding: 10px 15px;
+      border: none;
+      background: #4f46e5;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="chat-container">
+  <div class="chat-header">AI Bot</div>
+
+  <div id="chat-box" class="chat-messages"></div>
+
+  <div class="chat-input">
+    <input type="text" id="message" placeholder="Type your message..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+
+<script>
+function addMessage(text, role) {
+  const chatBox = document.getElementById("chat-box");
+  const div = document.createElement("div");
+  div.classList.add("message", role);
+
+  // Handle line breaks
+  div.innerHTML = text.replace(/\n/g, "<br>");
+  
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function sendMessage() {
+  const input = document.getElementById("message");
+  const message = input.value.trim();
+  if (!message) return;
+
+  addMessage(message, "user");
+  input.value = "";
+
+  fetch("/api/v1/chat", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRF-Token": document.querySelector("meta[name='csrf-token']").content
+    },
+    body: JSON.stringify({ message: message })
+  })
+  .then(response => response.json())
+  .then(data => {
+    let assistant = {};
+    try {
+      assistant = JSON.parse(data.assistant_message);  // parse string to object
+    } catch(e) {
+      assistant = { name: data.assistant_message };   // fallback
+    }
+
+    addMessage(`Name: ${assistant.name || "N/A"}\nEmail: ${assistant.email || "N/A"}`, "assistant");
+  })
+  .catch(err => {
+    addMessage("Error: Could not get response from server.", "assistant");
+    console.error(err);
+  });
+}
+</script>
+
+
+</body>
+</html>
